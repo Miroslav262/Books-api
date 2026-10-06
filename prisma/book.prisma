@@ -1,0 +1,20 @@
+model Book {
+  id                Int       @id @default(autoincrement())
+  title             String    @db.VarChar(255)
+  author            String    @db.VarChar(255)
+  genre             String    @db.VarChar(255)
+  condition         Condition
+  price             Decimal   @db.Decimal(10, 2)
+  exchangeAvailable Boolean
+  description       String
+  inCatalog         Boolean   @default(false)
+
+  ownerId Int?
+  owner   User? @relation(fields: [ownerId], references: [id])
+
+  reviews Review[]
+  quotes  Quote[]
+
+  ownerExchanges     Exchange[] @relation("OwnerBook")
+  requesterExchanges Exchange[] @relation("RequesterBook")
+}

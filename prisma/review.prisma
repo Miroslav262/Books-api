@@ -1,0 +1,37 @@
+model Review {
+  id        Int      @id @default(autoincrement())
+  bookId    Int
+  userId    Int
+  text      String
+  rating    Int
+  createdAt DateTime @default(now())
+
+  book Book @relation(fields: [bookId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  likes    ReviewLike[]
+  dislikes ReviewDislike[]
+
+  @@index([bookId])
+  @@index([userId])
+}
+
+model ReviewLike {
+  reviewId Int
+  userId   Int
+
+  review Review @relation(fields: [reviewId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@id([reviewId, userId])
+}
+
+model ReviewDislike {
+  reviewId Int
+  userId   Int
+
+  review Review @relation(fields: [reviewId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@id([reviewId, userId])
+}

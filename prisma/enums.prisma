@@ -1,0 +1,11 @@
+enum Condition {
+  NEW
+  USED
+}
+
+enum ExchangeStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+}

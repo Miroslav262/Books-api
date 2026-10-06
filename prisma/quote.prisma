@@ -1,0 +1,37 @@
+model Quote {
+  id        Int      @id @default(autoincrement())
+  text      String
+  createdAt DateTime @default(now())
+
+  userId Int
+  bookId Int
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  likes    QuoteLike[]
+  dislikes QuoteDislike[]
+
+  @@index([userId])
+  @@index([bookId])
+}
+
+model QuoteLike {
+  quoteId Int
+  userId  Int
+
+  quote Quote @relation(fields: [quoteId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@id([quoteId, userId])
+}
+
+model QuoteDislike {
+  quoteId Int
+  userId  Int
+
+  quote Quote @relation(fields: [quoteId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@id([quoteId, userId])
+}

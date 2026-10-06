@@ -1,0 +1,24 @@
+model Exchange {
+  id Int @id @default(autoincrement())
+
+  status ExchangeStatus @default(PENDING)
+
+  requesterId Int
+  ownerId     Int
+
+  ownerBookId     Int
+  requesterBookId Int
+
+  requester User @relation("Requester", fields: [requesterId], references: [id])
+
+  owner User @relation("Owner", fields: [ownerId], references: [id])
+
+  ownerBook Book @relation("OwnerBook", fields: [ownerBookId], references: [id])
+
+  requesterBook Book @relation("RequesterBook", fields: [requesterBookId], references: [id])
+
+  @@index([requesterId])
+  @@index([ownerId])
+  @@index([ownerBookId])
+  @@index([requesterBookId])
+}

@@ -1,0 +1,21 @@
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(255)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @db.VarChar(255)
+  bio          String?
+  avatar       String?  @db.VarChar(255)
+
+  books          Book[]
+  reviews        Review[]
+  quotes         Quote[]
+
+  reviewLikes    ReviewLike[]
+  reviewDislikes ReviewDislike[]
+
+  quoteLikes     QuoteLike[]
+  quoteDislikes  QuoteDislike[]
+
+  requestedExchanges Exchange[] @relation("Requester")
+  ownedExchanges     Exchange[] @relation("Owner")
+}
