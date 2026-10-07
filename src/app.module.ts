@@ -7,6 +7,7 @@ import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ExchangesModule } from './modules/exchanges/exchanges.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { QuotesModule } from './modules/quotes/quotes.module';
 
 
 @Module({
@@ -17,6 +18,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
     AuthModule,
     ExchangesModule,
     ReviewsModule,
+    QuotesModule
   ],
   controllers: [AppController],
   providers: [AppService],
