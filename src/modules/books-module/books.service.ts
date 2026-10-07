@@ -8,10 +8,14 @@ import {
 import { PrismaService } from '../../prisma.service';
 import { CreateBookDto } from '../../dto/create-book.dto';
 import { UpdateBookDto } from '../../dto/update-book.dto';
+import { FilesService } from '../files/files.service';
 
 @Injectable()
 export class BooksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filesService: FilesService,
+  ) {}
 
   async getBooks(query?: string) {
     return this.prisma.book.findMany({
@@ -177,5 +181,62 @@ export class BooksService {
         id,
       },
     });
+  }
+
+  async updateBookImage(
+    bookId: number,
+    buffer: Buffer,
+    extension: string,
+  ) {
+    const book = await this.prisma.book.findUnique({
+      where: { id: bookId },
+    });
+
+    if (!book) {
+      throw new NotFoundException('Book not found');
+    }
+
+    if (book.image) {
+      await this.filesService.deleteFile(book.image);
+    }
+
+    const imagePath = await this.filesService.saveBookImage(
+      bookId,
+      buffer,
+      extension,
+    );
+
+    return this.prisma.book.update({
+      where: { id: bookId },
+      data: {
+        image: imagePath,
+      },
+    });
+  }
+
+  async getBookImage(bookId: number) {
+    const book = await this.prisma.book.findUnique({
+      where: { id: bookId },
+      select: {
+        image: true,
+      },
+    });
+
+    if (!book) {
+      throw new NotFoundException('Book not found');
+    }
+
+    if (!book.image) {
+      throw new NotFoundException('Book image not found');
+    }
+
+    const file = await this.filesService.getBookImage(
+      book.image,
+    );
+
+    return {
+      file,
+      path: book.image,
+    };
   }
 }

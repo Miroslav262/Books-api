@@ -72,6 +72,7 @@ async function main() {
       exchangeAvailable: true,
       description: 'Классический роман Михаила Булгакова.',
       inCatalog: true,
+      image: 'uploads/books/1.jpg',
       ownerId: alice.id,
     },
   });
@@ -87,6 +88,7 @@ async function main() {
       exchangeAvailable: true,
       description: 'Знаменитая антиутопия о тоталитарном обществе.',
       inCatalog: true,
+      image: 'uploads/books/2.jpg',
       ownerId: bob.id,
     },
   });
@@ -102,6 +104,7 @@ async function main() {
       exchangeAvailable: false,
       description: 'Сборник рассказов о знаменитом детективе.',
       inCatalog: true,
+      image: 'uploads/books/3.jpg',
       ownerId: charlie.id,
     },
   });

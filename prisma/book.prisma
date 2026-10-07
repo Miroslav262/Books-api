@@ -9,6 +9,8 @@ model Book {
   description       String
   inCatalog         Boolean   @default(false)
 
+  image             String?   @db.VarChar(255)
+
   ownerId Int?
   owner   User? @relation(fields: [ownerId], references: [id])
 

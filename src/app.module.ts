@@ -8,6 +8,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { ExchangesModule } from './modules/exchanges/exchanges.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { QuotesModule } from './modules/quotes/quotes.module';
+import { FilesModule } from './modules/files/files.module';
+import { AvatarController } from './modules/users/avatar.controller';
 
 
 @Module({
@@ -18,9 +20,13 @@ import { QuotesModule } from './modules/quotes/quotes.module';
     AuthModule,
     ExchangesModule,
     ReviewsModule,
-    QuotesModule
+    QuotesModule,
+    FilesModule
   ],
-  controllers: [AppController],
+  controllers: [
+    AppController,
+    AvatarController,
+  ],
   providers: [AppService],
 })
 export class AppModule {}
