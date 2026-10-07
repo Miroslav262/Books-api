@@ -6,6 +6,8 @@ import { BooksModule } from './modules/books-module/books.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ExchangesModule } from './modules/exchanges/exchanges.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
+
 
 @Module({
   imports: [
@@ -14,6 +16,7 @@ import { ExchangesModule } from './modules/exchanges/exchanges.module';
     BooksModule,
     AuthModule,
     ExchangesModule,
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
