@@ -31,20 +31,22 @@ async function main() {
       id: 1,
       username: 'alice',
       email: 'alice@example.com',
-      passwordHash: 'demo_hash_alice',
+      passwordHash:
+        '$2b$10$TrRAPX9KGCpL0IlfgEe2heW3yPQ97bQrPTVvDpbL2ZXCEaLIeH9Pm',
       bio: 'Люблю классическую литературу и исторические романы.',
-      avatar: 'alice.jpg',
+      avatar: 'uploads/avatars/1.png',
     },
   });
 
-  const bob = await prisma.user.create({
+  const marcus = await prisma.user.create({
     data: {
       id: 2,
-      username: 'bob',
-      email: 'bob@example.com',
-      passwordHash: 'demo_hash_bob',
+      username: 'marcus',
+      email: 'marcus@example.com',
+      passwordHash:
+        '$2b$10$.qLqaMYiUjDIwxRtmX7BTO1R37FHeER.aiGC6OzNM2v0BWZCGYWYu',
       bio: 'Собираю фантастику и современные романы.',
-      avatar: 'bob.jpg',
+      avatar: 'uploads/avatars/2.png',
     },
   });
 
@@ -53,9 +55,10 @@ async function main() {
       id: 3,
       username: 'charlie',
       email: 'charlie@example.com',
-      passwordHash: 'demo_hash_charlie',
+      passwordHash:
+        '$2b$10$wVaHlHyTk.wgdz6nvvbxzehlCdY.k8GA4/teDvFD1ERm38qlQHO1q',
       bio: 'Интересуюсь детективами и триллерами.',
-      avatar: 'charlie.jpg',
+      avatar: 'uploads/avatars/3.png',
     },
   });
 
@@ -68,11 +71,11 @@ async function main() {
       author: 'Михаил Булгаков',
       genre: 'Роман',
       condition: 'USED',
-      price: 650.0,
+      price: 31.0,
       exchangeAvailable: true,
       description: 'Классический роман Михаила Булгакова.',
       inCatalog: true,
-      image: 'uploads/books/1.jpg',
+      image: 'uploads/books/1.png',
       ownerId: alice.id,
     },
   });
@@ -84,12 +87,12 @@ async function main() {
       author: 'Джордж Оруэлл',
       genre: 'Антиутопия',
       condition: 'USED',
-      price: 500.0,
+      price: 35.0,
       exchangeAvailable: true,
       description: 'Знаменитая антиутопия о тоталитарном обществе.',
       inCatalog: true,
-      image: 'uploads/books/2.jpg',
-      ownerId: bob.id,
+      image: 'uploads/books/2.png',
+      ownerId: marcus.id,
     },
   });
 
@@ -100,11 +103,11 @@ async function main() {
       author: 'Артур Конан Дойл',
       genre: 'Детектив',
       condition: 'NEW',
-      price: 800.0,
+      price: 40.0,
       exchangeAvailable: false,
       description: 'Сборник рассказов о знаменитом детективе.',
       inCatalog: true,
-      image: 'uploads/books/3.jpg',
+      image: 'uploads/books/3.png',
       ownerId: charlie.id,
     },
   });
@@ -115,7 +118,7 @@ async function main() {
     data: {
       id: 1,
       bookId: book1.id,
-      userId: bob.id,
+      userId: marcus.id,
       text: 'Очень интересный роман, перечитывал несколько раз.',
       rating: 5,
     },
@@ -135,7 +138,7 @@ async function main() {
     data: {
       id: 3,
       bookId: book3.id,
-      userId: bob.id,
+      userId: marcus.id,
       text: 'Отличный вариант для любителей классических детективов.',
       rating: 4,
     },
@@ -168,7 +171,7 @@ async function main() {
       },
       {
         reviewId: review2.id,
-        userId: bob.id,
+        userId: marcus.id,
       },
       {
         reviewId: review3.id,
@@ -194,7 +197,7 @@ async function main() {
       id: 2,
       text: 'Большой Брат следит за тобой.',
       createdAt: new Date('2026-10-02'),
-      userId: bob.id,
+      userId: marcus.id,
       bookId: book2.id,
     },
   });
@@ -215,7 +218,7 @@ async function main() {
     data: [
       {
         quoteId: quote1.id,
-        userId: bob.id,
+        userId: marcus.id,
       },
       {
         quoteId: quote2.id,
@@ -240,7 +243,7 @@ async function main() {
       },
       {
         quoteId: quote3.id,
-        userId: bob.id,
+        userId: marcus.id,
       },
     ],
   });
@@ -252,7 +255,7 @@ async function main() {
       {
         id: 1,
         status: 'PENDING',
-        requesterId: bob.id,
+        requesterId: marcus.id,
         ownerId: alice.id,
         ownerBookId: book1.id,
         requesterBookId: book2.id,
@@ -261,7 +264,7 @@ async function main() {
         id: 2,
         status: 'ACCEPTED',
         requesterId: charlie.id,
-        ownerId: bob.id,
+        ownerId: marcus.id,
         ownerBookId: book2.id,
         requesterBookId: book3.id,
       },
