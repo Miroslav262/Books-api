@@ -48,12 +48,15 @@ export class QuotesService {
       id: quote.id,
       text: quote.text,
       createdAt: quote.createdAt,
+      userId: quote.userId,
+      bookId: quote.bookId,
 
       user: quote.user,
 
       likes: quote.likes.length,
       dislikes: quote.dislikes.length,
     }));
+
   }
 
   async addQuote(bookId: number, userId: number, dto: CreateQuoteDto) {
@@ -207,11 +210,14 @@ export class QuotesService {
       id: quote.id,
       text: quote.text,
       createdAt: quote.createdAt,
+      userId: quote.userId,
+      bookId: quote.bookId,
 
       user: quote.user,
 
       likes: quote.likes.length,
       dislikes: quote.dislikes.length,
     };
+
   }
 }
