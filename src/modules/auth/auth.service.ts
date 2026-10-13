@@ -5,18 +5,19 @@ import {
 } from '@nestjs/common';
 
 import * as bcrypt from 'bcrypt';
-
+import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma.service';
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   async register(username: string, email: string, password: string) {
     const emailExists = await this.prisma.user.findUnique({
-      where: {
-        email,
-      },
+      where: { email },
     });
 
     if (emailExists) {
@@ -24,9 +25,7 @@ export class AuthService {
     }
 
     const usernameExists = await this.prisma.user.findUnique({
-      where: {
-        username,
-      },
+      where: { username },
     });
 
     if (usernameExists) {
@@ -41,7 +40,6 @@ export class AuthService {
         email,
         passwordHash,
       },
-
       select: {
         id: true,
         username: true,
@@ -51,14 +49,22 @@ export class AuthService {
       },
     });
 
-    return user;
+    const payload = {
+      sub: user.id,
+      username: user.username,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    return {
+      access_token: accessToken,
+      user,
+    };
   }
 
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
-      where: {
-        email,
-      },
+      where: { email },
     });
 
     if (!user) {
@@ -71,12 +77,22 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    return {
-      id: user.id,
+    const payload = {
+      sub: user.id,
       username: user.username,
-      email: user.email,
-      bio: user.bio,
-      avatar: user.avatar,
+    };
+
+    const accessToken = await this.jwtService.signAsync(payload);
+
+    return {
+      access_token: accessToken,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        bio: user.bio,
+        avatar: user.avatar,
+      },
     };
   }
 
