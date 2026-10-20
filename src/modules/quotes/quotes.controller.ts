@@ -6,10 +6,12 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 
 import { QuotesService } from './quotes.service';
 import { CreateQuoteDto } from '../../dto/create-quote.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('books/:bookId')
 export class QuotesController {
@@ -23,6 +25,7 @@ export class QuotesController {
     return this.quotesService.getQuotes(bookId);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('quotes')
   async addQuote(
     @Param('bookId', ParseIntPipe)
@@ -37,6 +40,7 @@ export class QuotesController {
     return this.quotesService.addQuote(bookId, Number(userId), dto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('quotes/:quoteId/like')
   async likeQuote(
     @Param('bookId', ParseIntPipe)
@@ -51,6 +55,7 @@ export class QuotesController {
     return this.quotesService.likeQuote(bookId, quoteId, Number(userId));
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('quotes/:quoteId/dislike')
   async dislikeQuote(
     @Param('bookId', ParseIntPipe)

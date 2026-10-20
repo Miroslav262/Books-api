@@ -13,6 +13,7 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -36,13 +37,12 @@ import {
   imageUploadOptions,
   getImageExtension,
 } from '../files/image-upload.config';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Books')
 @Controller('books')
 export class BooksController {
-  constructor(
-    private readonly booksService: BooksService,
-  ) {}
+  constructor(private readonly booksService: BooksService) {}
 
   @Get()
   @ApiOperation({ summary: 'Получить список книг' })
@@ -50,6 +50,7 @@ export class BooksController {
     return this.booksService.getBooks(query);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post()
   @ApiOperation({ summary: 'Создать книгу' })
   async createBook(
@@ -62,12 +63,11 @@ export class BooksController {
   @Get(':id')
   @ApiOperation({ summary: 'Получить книгу по ID' })
   @ApiParam({ name: 'id', description: 'ID книги' })
-  async getBook(
-    @Param('id', ParseIntPipe) id: number,
-  ) {
+  async getBook(@Param('id', ParseIntPipe) id: number) {
     return this.booksService.getBook(id);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post(':id/buy')
   @ApiOperation({ summary: 'Купить книгу' })
   async buy(
@@ -77,6 +77,7 @@ export class BooksController {
     return this.booksService.buyBook(id, Number(userId));
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post(':id/publish')
   @ApiOperation({ summary: 'Опубликовать книгу' })
   async publishBook(
@@ -86,6 +87,7 @@ export class BooksController {
     return this.booksService.publishBook(id, Number(userId));
   }
 
+  @UseGuards(JwtAuthGuard)
   @Put(':id')
   @ApiOperation({ summary: 'Обновить книгу' })
   async updateBook(
@@ -93,13 +95,10 @@ export class BooksController {
     @Body() dto: UpdateBookDto,
     @Headers('x-user-id') userId: string,
   ) {
-    return this.booksService.updateBook(
-      id,
-      dto,
-      Number(userId),
-    );
+    return this.booksService.updateBook(id, dto, Number(userId));
   }
 
+  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Удалить книгу' })
   async deleteBook(
@@ -127,10 +126,9 @@ export class BooksController {
       .send(result.file);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post(':id/image')
-  @UseInterceptors(
-    FileInterceptor('file', imageUploadOptions),
-  )
+  @UseInterceptors(FileInterceptor('file', imageUploadOptions))
   @ApiOperation({ summary: 'Загрузить изображение книги' })
   @ApiParam({ name: 'id', description: 'ID книги' })
   @ApiConsumes('multipart/form-data')
@@ -156,10 +154,6 @@ export class BooksController {
 
     const extension = getImageExtension(file.mimetype);
 
-    return this.booksService.updateBookImage(
-      id,
-      file.buffer,
-      extension,
-    );
+    return this.booksService.updateBookImage(id, file.buffer, extension);
   }
 }

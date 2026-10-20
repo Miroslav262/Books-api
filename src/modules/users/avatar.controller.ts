@@ -9,6 +9,7 @@ import {
   Post,
   Res,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 
@@ -27,14 +28,14 @@ import {
 
 import { UsersService } from './users.service';
 import { imageUploadOptions, getImageExtension } from '../files/image-upload.config';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Avatars')
 @Controller('avatars')
 export class AvatarController {
-  constructor(
-    private readonly usersService: UsersService,
-  ) {}
+  constructor(private readonly usersService: UsersService) {}
 
+  @UseGuards(JwtAuthGuard)
   @Post(':userId')
   @UseInterceptors(FileInterceptor('file', imageUploadOptions))
   @ApiOperation({ summary: 'Загрузить аватар пользователя' })
@@ -53,7 +54,10 @@ export class AvatarController {
   })
   @ApiResponse({ status: 200, description: 'Аватар загружен' })
   @ApiResponse({ status: 403, description: 'Доступ запрещён' })
-  @ApiResponse({ status: 400, description: 'Файл не передан или имеет неподдерживаемый формат' })
+  @ApiResponse({
+    status: 400,
+    description: 'Файл не передан или имеет неподдерживаемый формат',
+  })
   async uploadAvatar(
     @Param('userId', ParseIntPipe)
     userId: number,
@@ -74,11 +78,7 @@ export class AvatarController {
 
     const extension = getImageExtension(file.mimetype);
 
-    return this.usersService.updateAvatar(
-      userId,
-      file.buffer,
-      extension,
-    );
+    return this.usersService.updateAvatar(userId, file.buffer, extension);
   }
 
   @Get(':userId')

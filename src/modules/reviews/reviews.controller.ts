@@ -6,9 +6,11 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from '../../dto/create-review.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Controller('books/:bookId')
 export class ReviewsController {
@@ -19,6 +21,7 @@ export class ReviewsController {
     return this.reviewsService.getReviews(bookId);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('reviews')
   async addReview(
     @Param('bookId', ParseIntPipe) bookId: number,
@@ -28,6 +31,7 @@ export class ReviewsController {
     return this.reviewsService.addReview(bookId, Number(userId), dto);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('reviews/:reviewId/like')
   async likeReview(
     @Param('bookId', ParseIntPipe) bookId: number,
@@ -37,6 +41,7 @@ export class ReviewsController {
     return this.reviewsService.likeReview(bookId, reviewId, Number(userId));
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post('reviews/:reviewId/dislike')
   async dislikeReview(
     @Param('bookId', ParseIntPipe) bookId: number,
