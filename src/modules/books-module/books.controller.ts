@@ -4,20 +4,20 @@ import {
   Controller,
   Delete,
   Get,
-  Headers,
   Param,
   ParseIntPipe,
   Post,
   Put,
   Query,
   Res,
+  Req,
   UploadedFile,
   UseInterceptors,
   UseGuards,
 } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import * as path from 'path';
 
 import {
@@ -37,7 +37,15 @@ import {
   imageUploadOptions,
   getImageExtension,
 } from '../files/image-upload.config';
+
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    userId: number;
+    username: string;
+  };
+}
 
 @ApiTags('Books')
 @Controller('books')
@@ -55,9 +63,9 @@ export class BooksController {
   @ApiOperation({ summary: 'Создать книгу' })
   async createBook(
     @Body() dto: CreateBookDto,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.booksService.createBook(dto, Number(userId));
+    return this.booksService.createBook(dto, req.user.userId);
   }
 
   @Get(':id')
@@ -72,9 +80,9 @@ export class BooksController {
   @ApiOperation({ summary: 'Купить книгу' })
   async buy(
     @Param('id', ParseIntPipe) id: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.booksService.buyBook(id, Number(userId));
+    return this.booksService.buyBook(id, req.user.userId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -82,9 +90,9 @@ export class BooksController {
   @ApiOperation({ summary: 'Опубликовать книгу' })
   async publishBook(
     @Param('id', ParseIntPipe) id: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.booksService.publishBook(id, Number(userId));
+    return this.booksService.publishBook(id, req.user.userId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -93,9 +101,13 @@ export class BooksController {
   async updateBook(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateBookDto,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.booksService.updateBook(id, dto, Number(userId));
+    return this.booksService.updateBook(
+      id,
+      dto,
+      req.user.userId,
+    );
   }
 
   @UseGuards(JwtAuthGuard)
@@ -103,9 +115,9 @@ export class BooksController {
   @ApiOperation({ summary: 'Удалить книгу' })
   async deleteBook(
     @Param('id', ParseIntPipe) id: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.booksService.deleteBook(id, Number(userId));
+    return this.booksService.deleteBook(id, req.user.userId);
   }
 
   @Get(':id/image')
@@ -117,7 +129,6 @@ export class BooksController {
     @Res() res: Response,
   ) {
     const result = await this.booksService.getBookImage(id);
-
     const extension = path.extname(result.path).toLowerCase();
 
     res
@@ -147,6 +158,7 @@ export class BooksController {
   async uploadBookImage(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!file) {
       throw new BadRequestException('Image file is required');
@@ -154,6 +166,10 @@ export class BooksController {
 
     const extension = getImageExtension(file.mimetype);
 
-    return this.booksService.updateBookImage(id, file.buffer, extension);
+    return this.booksService.updateBookImage(
+      id,
+      file.buffer,
+      extension,
+    );
   }
 }
