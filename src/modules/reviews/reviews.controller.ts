@@ -2,15 +2,24 @@ import {
   Body,
   Controller,
   Get,
-  Headers,
   Param,
   ParseIntPipe,
   Post,
   UseGuards,
+  Req,
 } from '@nestjs/common';
+import { Request } from 'express';
+
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from '../../dto/create-review.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    userId: number;
+    username: string;
+  };
+}
 
 @Controller('books/:bookId')
 export class ReviewsController {
@@ -25,10 +34,10 @@ export class ReviewsController {
   @Post('reviews')
   async addReview(
     @Param('bookId', ParseIntPipe) bookId: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
     @Body() dto: CreateReviewDto,
   ) {
-    return this.reviewsService.addReview(bookId, Number(userId), dto);
+    return this.reviewsService.addReview(bookId, req.user.userId, dto);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -36,9 +45,9 @@ export class ReviewsController {
   async likeReview(
     @Param('bookId', ParseIntPipe) bookId: number,
     @Param('reviewId', ParseIntPipe) reviewId: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.reviewsService.likeReview(bookId, reviewId, Number(userId));
+    return this.reviewsService.likeReview(bookId, reviewId, req.user.userId);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -46,8 +55,8 @@ export class ReviewsController {
   async dislikeReview(
     @Param('bookId', ParseIntPipe) bookId: number,
     @Param('reviewId', ParseIntPipe) reviewId: number,
-    @Headers('x-user-id') userId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
-    return this.reviewsService.dislikeReview(bookId, reviewId, Number(userId));
+    return this.reviewsService.dislikeReview(bookId, reviewId, req.user.userId);
   }
 }

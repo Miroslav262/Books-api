@@ -13,7 +13,12 @@ import { ExchangeStatus } from '@prisma/client';
 export class ExchangesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createRequest(dto: CreateExchangeDto) {
+  async createRequest(dto: CreateExchangeDto, userId: number) {
+    if (dto.fromUserId !== userId) {
+      throw new ForbiddenException(
+        'You cannot create an exchange request for another user',
+      );
+    }
     const requester = await this.prisma.user.findUnique({
       where: {
         id: dto.fromUserId,
