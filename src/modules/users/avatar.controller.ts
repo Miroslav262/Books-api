@@ -3,10 +3,10 @@ import {
   Controller,
   ForbiddenException,
   Get,
-  Headers,
   Param,
   ParseIntPipe,
   Post,
+  Req,
   Res,
   UploadedFile,
   UseGuards,
@@ -14,21 +14,35 @@ import {
 } from '@nestjs/common';
 
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import * as path from 'path';
 
 import {
+  ApiBearerAuth,
   ApiBody,
   ApiConsumes,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
 import { UsersService } from './users.service';
-import { imageUploadOptions, getImageExtension } from '../files/image-upload.config';
+import {
+  imageUploadOptions,
+  getImageExtension,
+} from '../files/image-upload.config';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    userId: number;
+    username: string;
+  };
+}
 
 @ApiTags('Avatars')
 @Controller('avatars')
@@ -38,8 +52,13 @@ export class AvatarController {
   @UseGuards(JwtAuthGuard)
   @Post(':userId')
   @UseInterceptors(FileInterceptor('file', imageUploadOptions))
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Загрузить аватар пользователя' })
-  @ApiParam({ name: 'userId', description: 'ID пользователя' })
+  @ApiParam({
+    name: 'userId',
+    description: 'ID пользователя, чей аватар обновляется',
+    type: Number,
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -48,27 +67,27 @@ export class AvatarController {
         file: {
           type: 'string',
           format: 'binary',
+          description: 'Файл изображения',
         },
       },
+      required: ['file'],
     },
   })
-  @ApiResponse({ status: 200, description: 'Аватар загружен' })
-  @ApiResponse({ status: 403, description: 'Доступ запрещён' })
+  @ApiOkResponse({ description: 'Аватар успешно загружен' })
+  @ApiUnauthorizedResponse({
+    description: 'Отсутствует или недействителен JWT-токен',
+  })
+  @ApiResponse({ status: 403, description: 'Запрещено изменять чужой аватар' })
   @ApiResponse({
     status: 400,
-    description: 'Файл не передан или имеет неподдерживаемый формат',
+    description: 'Файл отсутствует или имеет неподдерживаемый формат',
   })
   async uploadAvatar(
-    @Param('userId', ParseIntPipe)
-    userId: number,
-
-    @Headers('x-user-id')
-    headerId: string,
-
-    @UploadedFile()
-    file: Express.Multer.File,
+    @Param('userId', ParseIntPipe) userId: number,
+    @Req() req: AuthenticatedRequest,
+    @UploadedFile() file: Express.Multer.File,
   ) {
-    if (!headerId || userId !== Number(headerId)) {
+    if (userId !== req.user.userId) {
       throw new ForbiddenException('Access denied');
     }
 
@@ -83,23 +102,36 @@ export class AvatarController {
 
   @Get(':userId')
   @ApiOperation({ summary: 'Получить аватар пользователя' })
-  @ApiParam({ name: 'userId', description: 'ID пользователя' })
-  @ApiResponse({ status: 200, description: 'Файл аватара' })
-  @ApiResponse({ status: 404, description: 'Аватар не найден' })
+  @ApiParam({
+    name: 'userId',
+    description: 'ID пользователя',
+    type: Number,
+  })
+  @ApiOkResponse({ description: 'Файл аватара пользователя' })
+  @ApiNotFoundResponse({ description: 'Аватар не найден' })
   async getAvatar(
-    @Param('userId', ParseIntPipe)
-    userId: number,
-
-    @Res()
-    res: Response,
+    @Param('userId', ParseIntPipe) userId: number,
+    @Res() res: Response,
   ) {
     const result = await this.usersService.getAvatarFile(userId);
 
     const extension = path.extname(result.path).toLowerCase();
 
+    const contentTypes: Record<string, string> = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+    };
+
     res
       .status(200)
-      .header('Content-Type', 'application/octet-stream')
+      .header(
+        'Content-Type',
+        contentTypes[extension] ?? 'application/octet-stream',
+      )
+      .header('Cache-Control', 'no-cache')
       .send(result.file);
   }
 }
