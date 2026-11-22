@@ -1,9 +1,12 @@
 {
+  "$schema": "https://swc.rs/schema.json",
+  "sourceMaps": true,
   "jsc": {
     "target": "es2022",
     "parser": {
       "syntax": "typescript",
-      "decorators": true
+      "decorators": true,
+      "dynamicImport": true
     },
     "transform": {
       "legacyDecorator": true,
@@ -11,6 +14,7 @@
     }
   },
   "module": {
-    "type": "es6"
-  }
+    "type": "commonjs"
+  },
+  "minify": false
 }
