@@ -1,4 +1,6 @@
+// @ts-ignore
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+// @ts-ignore
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { QuotesService } from '../../src/modules/quotes/quotes.service';

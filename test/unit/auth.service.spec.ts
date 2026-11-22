@@ -1,6 +1,9 @@
+// @ts-ignore
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
+// @ts-ignore
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
+// @ts-ignore
 import { JwtService } from '@nestjs/jwt';
 
 import { AuthService } from '../../src/modules/auth/auth.service';

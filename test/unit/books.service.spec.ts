@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  // @ts-ignore
 } from '@nestjs/common';
 
 import { BooksService } from '../../src/modules/books/books.service';

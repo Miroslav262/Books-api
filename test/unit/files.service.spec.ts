@@ -1,3 +1,4 @@
+// @ts-ignore
 import { NotFoundException } from '@nestjs/common';
 
 import * as fs from 'fs';

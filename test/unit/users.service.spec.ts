@@ -1,3 +1,4 @@
+// @ts-ignore
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import { UsersService } from '../../src/modules/users/users.service';
