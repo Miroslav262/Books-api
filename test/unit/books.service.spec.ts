@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 
 import { BooksService } from '../../src/modules/books/books.service';
+import type { CreateBookDto } from '../../src/dto/create-book.dto';
+import type { UpdateBookDto } from '../../src/dto/update-book.dto';
 import type { PrismaService } from '../../src/prisma.service';
 import type { FilesService } from '../../src/modules/files/files.service';
 
@@ -30,6 +32,16 @@ describe('BooksService', () => {
     getBookImage: jest.Mock;
   };
 
+  const createBookDto = {
+    title: 'Clean Code',
+    author: 'Robert Martin',
+    genre: 'Programming',
+    condition: 'NEW',
+    price: 30,
+    exchangeAvailable: true,
+    description: 'A programming book',
+  } as CreateBookDto;
+
   beforeEach(() => {
     prisma = {
       book: {
@@ -54,10 +66,6 @@ describe('BooksService', () => {
       prisma as unknown as PrismaService,
       filesService as unknown as FilesService,
     );
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe('getBooks', () => {
@@ -140,32 +148,35 @@ describe('BooksService', () => {
         new NotFoundException('Book not found'),
       );
     });
+
+    it('должен передать ошибку базы данных вызывающему коду', async () => {
+      const error = new Error('Database error');
+      prisma.book.findUnique.mockRejectedValue(error);
+
+      await expect(service.getBook(1)).rejects.toThrow(error);
+    });
   });
 
   describe('createBook', () => {
-    const dto = {
-      title: 'Clean Code',
-      author: 'Robert Martin',
-      genre: 'Programming',
-      condition: 'NEW',
-      price: 30,
-      exchangeAvailable: true,
-      description: 'A programming book',
-    } as any;
-
     it('должен создать книгу для существующего пользователя', async () => {
       const owner = { id: 1, username: 'user1' };
-      const createdBook = { id: 10, ...dto, ownerId: 1 };
+      const createdBook = {
+        id: 10,
+        ...createBookDto,
+        ownerId: 1,
+        inCatalog: false,
+      };
 
       prisma.user.findUnique.mockResolvedValue(owner);
       prisma.book.create.mockResolvedValue(createdBook);
 
-      const result = await service.createBook(dto, 1);
+      const result = await service.createBook(createBookDto, 1);
 
       expect(result).toEqual(createdBook);
+      expect(prisma.user.findUnique).toHaveBeenCalled();
       expect(prisma.book.create).toHaveBeenCalledWith({
         data: {
-          ...dto,
+          ...createBookDto,
           description: 'A programming book',
           ownerId: 1,
           inCatalog: false,
@@ -176,7 +187,7 @@ describe('BooksService', () => {
     it('должен выбросить NotFoundException, если владелец не существует', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.createBook(dto, 999)).rejects.toThrow(
+      await expect(service.createBook(createBookDto, 999)).rejects.toThrow(
         new NotFoundException('Owner not found'),
       );
 
@@ -185,9 +196,9 @@ describe('BooksService', () => {
 
     it('должен использовать пустое описание, если оно не указано', async () => {
       const dtoWithoutDescription = {
-        ...dto,
+        ...createBookDto,
         description: undefined,
-      };
+      } as CreateBookDto;
 
       prisma.user.findUnique.mockResolvedValue({ id: 1 });
       prisma.book.create.mockResolvedValue({ id: 10 });
@@ -199,6 +210,15 @@ describe('BooksService', () => {
           description: '',
         }),
       });
+    });
+
+    it('должен передать ошибку базы данных при создании книги', async () => {
+      const error = new Error('Database error');
+
+      prisma.user.findUnique.mockResolvedValue({ id: 1 });
+      prisma.book.create.mockRejectedValue(error);
+
+      await expect(service.createBook(createBookDto, 1)).rejects.toThrow(error);
     });
   });
 
@@ -244,6 +264,20 @@ describe('BooksService', () => {
       await expect(service.buyBook(999, 3)).rejects.toThrow(
         new NotFoundException('Book not found'),
       );
+
+      expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку базы данных при покупке', async () => {
+      const error = new Error('Database error');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        ownerId: 2,
+      });
+      prisma.book.update.mockRejectedValue(error);
+
+      await expect(service.buyBook(1, 3)).rejects.toThrow(error);
     });
   });
 
@@ -290,13 +324,29 @@ describe('BooksService', () => {
       await expect(service.publishBook(999, 5)).rejects.toThrow(
         new NotFoundException('Book not found'),
       );
+
+      expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку базы данных при публикации', async () => {
+      const error = new Error('Database error');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        ownerId: 5,
+      });
+      prisma.book.update.mockRejectedValue(error);
+
+      await expect(service.publishBook(1, 5)).rejects.toThrow(error);
     });
   });
 
   describe('updateBook', () => {
-    it('должен обновить книгу владельца', async () => {
-      const dto = { title: 'Updated title' };
+    const updateDto = {
+      title: 'Updated title',
+    } as UpdateBookDto;
 
+    it('должен обновить книгу владельца', async () => {
       prisma.book.findUnique.mockResolvedValue({
         id: 1,
         ownerId: 5,
@@ -307,13 +357,23 @@ describe('BooksService', () => {
         title: 'Updated title',
       });
 
-      const result = await service.updateBook(1, dto, 5);
+      const result = await service.updateBook(1, updateDto, 5);
 
       expect(result.title).toBe('Updated title');
       expect(prisma.book.update).toHaveBeenCalledWith({
         where: { id: 1 },
-        data: dto,
+        data: updateDto,
       });
+    });
+
+    it('должен выбросить NotFoundException, если книга не найдена', async () => {
+      prisma.book.findUnique.mockResolvedValue(null);
+
+      await expect(service.updateBook(999, updateDto, 5)).rejects.toThrow(
+        new NotFoundException('Book not found'),
+      );
+
+      expect(prisma.book.update).not.toHaveBeenCalled();
     });
 
     it('должен запретить обновление чужой книги', async () => {
@@ -322,13 +382,23 @@ describe('BooksService', () => {
         ownerId: 5,
       });
 
-      await expect(
-        service.updateBook(1, { title: 'New title' }, 10),
-      ).rejects.toThrow(
+      await expect(service.updateBook(1, updateDto, 10)).rejects.toThrow(
         new ForbiddenException('You are not the owner of this book'),
       );
 
       expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку базы данных при обновлении', async () => {
+      const error = new Error('Database error');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        ownerId: 5,
+      });
+      prisma.book.update.mockRejectedValue(error);
+
+      await expect(service.updateBook(1, updateDto, 5)).rejects.toThrow(error);
     });
   });
 
@@ -366,6 +436,20 @@ describe('BooksService', () => {
       await expect(service.deleteBook(999, 5)).rejects.toThrow(
         new NotFoundException('Book not found'),
       );
+
+      expect(prisma.book.delete).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку базы данных при удалении', async () => {
+      const error = new Error('Database error');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        ownerId: 5,
+      });
+      prisma.book.delete.mockRejectedValue(error);
+
+      await expect(service.deleteBook(1, 5)).rejects.toThrow(error);
     });
   });
 
@@ -406,6 +490,19 @@ describe('BooksService', () => {
       await expect(service.getBookImage(1)).rejects.toThrow(
         new NotFoundException('Book image not found'),
       );
+
+      expect(filesService.getBookImage).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку файлового сервиса вызывающему коду', async () => {
+      const error = new Error('File read failed');
+
+      prisma.book.findUnique.mockResolvedValue({
+        image: 'books/1.jpg',
+      });
+      filesService.getBookImage.mockRejectedValue(error);
+
+      await expect(service.getBookImage(1)).rejects.toThrow(error);
     });
   });
 
@@ -431,6 +528,12 @@ describe('BooksService', () => {
         buffer,
         '.jpg',
       );
+      expect(prisma.book.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: {
+          image: imagePath,
+        },
+      });
       expect(result.image).toBe(imagePath);
     });
 
@@ -451,13 +554,30 @@ describe('BooksService', () => {
       await service.updateBookImage(1, buffer, '.jpg');
 
       expect(filesService.deleteFile).toHaveBeenCalledWith('books/old.jpg');
-
       expect(filesService.deleteFile).toHaveBeenCalledTimes(1);
       expect(filesService.saveBookImage).toHaveBeenCalledTimes(1);
 
       expect(filesService.deleteFile.mock.invocationCallOrder[0]).toBeLessThan(
         filesService.saveBookImage.mock.invocationCallOrder[0],
       );
+    });
+
+    it('не должен удалять старое изображение, если его нет', async () => {
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        image: null,
+      });
+      filesService.saveBookImage.mockResolvedValue('books/1.jpg');
+      prisma.book.update.mockResolvedValue({
+        id: 1,
+        image: 'books/1.jpg',
+      });
+
+      await service.updateBookImage(1, Buffer.from('image'), '.jpg');
+
+      expect(filesService.deleteFile).not.toHaveBeenCalled();
+      expect(filesService.saveBookImage).toHaveBeenCalledTimes(1);
+      expect(prisma.book.update).toHaveBeenCalledTimes(1);
     });
 
     it('должен выбросить NotFoundException, если книга не найдена', async () => {
@@ -467,7 +587,57 @@ describe('BooksService', () => {
         service.updateBookImage(999, Buffer.from('image'), '.jpg'),
       ).rejects.toThrow(new NotFoundException('Book not found'));
 
+      expect(filesService.deleteFile).not.toHaveBeenCalled();
       expect(filesService.saveBookImage).not.toHaveBeenCalled();
+      expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('не должен обновлять запись в БД, если изображение не удалось сохранить', async () => {
+      const error = new Error('File save failed');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        image: null,
+      });
+      filesService.saveBookImage.mockRejectedValue(error);
+
+      await expect(
+        service.updateBookImage(1, Buffer.from('image'), '.jpg'),
+      ).rejects.toThrow(error);
+
+      expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку удаления старого изображения', async () => {
+      const error = new Error('File delete failed');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        image: 'books/old.jpg',
+      });
+      filesService.deleteFile.mockRejectedValue(error);
+
+      await expect(
+        service.updateBookImage(1, Buffer.from('image'), '.jpg'),
+      ).rejects.toThrow(error);
+
+      expect(filesService.saveBookImage).not.toHaveBeenCalled();
+      expect(prisma.book.update).not.toHaveBeenCalled();
+    });
+
+    it('должен передать ошибку обновления записи в БД', async () => {
+      const error = new Error('Database update failed');
+
+      prisma.book.findUnique.mockResolvedValue({
+        id: 1,
+        image: null,
+      });
+      filesService.saveBookImage.mockResolvedValue('books/1.jpg');
+      prisma.book.update.mockRejectedValue(error);
+
+      await expect(
+        service.updateBookImage(1, Buffer.from('image'), '.jpg'),
+      ).rejects.toThrow(error);
     });
   });
 });
