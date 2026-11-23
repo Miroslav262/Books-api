@@ -30,11 +30,14 @@ describe('AuthService', () => {
   };
 
   const mockRabbitMQService = {
-    publish: jest.fn().mockReturnValue(true),
+    publish: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+
+    mockRabbitMQService.publish.mockReset();
+    mockRabbitMQService.publish.mockReturnValue(true);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -232,6 +235,8 @@ describe('AuthService', () => {
       await expect(service.register(username, email, password)).rejects.toThrow(
         error,
       );
+
+      expect(mockRabbitMQService.publish).toHaveBeenCalledTimes(1);
     });
   });
 
