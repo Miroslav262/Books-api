@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 
 import { AuthService } from '../../src/modules/auth/auth.service';
 import { PrismaService } from '../../src/prisma.service';
+import { RabbitMQService } from '../../src/modules/rabbitmq/rabbitmq.service';
 
 jest.mock('bcrypt', () => ({
   hash: jest.fn(),
@@ -28,6 +29,10 @@ describe('AuthService', () => {
     signAsync: jest.fn(),
   };
 
+  const mockRabbitMQService = {
+    publish: jest.fn().mockReturnValue(true),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
 
@@ -41,6 +46,10 @@ describe('AuthService', () => {
         {
           provide: JwtService,
           useValue: mockJwtService,
+        },
+        {
+          provide: RabbitMQService,
+          useValue: mockRabbitMQService,
         },
       ],
     }).compile();
@@ -97,6 +106,16 @@ describe('AuthService', () => {
         },
       });
 
+      expect(mockRabbitMQService.publish).toHaveBeenCalledWith(
+        'user.registered',
+        expect.objectContaining({
+          userId: createdUser.id,
+          email: createdUser.email,
+          username: createdUser.username,
+          createdAt: expect.any(String),
+        }),
+      );
+
       expect(mockJwtService.signAsync).toHaveBeenCalledWith({
         sub: createdUser.id,
         username: createdUser.username,
@@ -106,6 +125,9 @@ describe('AuthService', () => {
         access_token: 'access-token',
         user: createdUser,
       });
+
+      expect(result.user).not.toHaveProperty('passwordHash');
+      expect(result.user).not.toHaveProperty('password');
     });
 
     it('should throw ConflictException if email is already registered', async () => {
@@ -120,6 +142,7 @@ describe('AuthService', () => {
 
       expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
+      expect(mockRabbitMQService.publish).not.toHaveBeenCalled();
     });
 
     it('should throw ConflictException if username is already registered', async () => {
@@ -136,6 +159,7 @@ describe('AuthService', () => {
 
       expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(2);
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
+      expect(mockRabbitMQService.publish).not.toHaveBeenCalled();
     });
 
     it('should propagate an error if password hashing fails', async () => {
@@ -152,6 +176,7 @@ describe('AuthService', () => {
       );
 
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
+      expect(mockRabbitMQService.publish).not.toHaveBeenCalled();
     });
 
     it('should propagate an error if user creation fails', async () => {
@@ -163,6 +188,28 @@ describe('AuthService', () => {
 
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
       mockPrisma.user.create.mockRejectedValue(error);
+
+      await expect(service.register(username, email, password)).rejects.toThrow(
+        error,
+      );
+
+      expect(mockJwtService.signAsync).not.toHaveBeenCalled();
+      expect(mockRabbitMQService.publish).not.toHaveBeenCalled();
+    });
+
+    it('should propagate an error if RabbitMQ publishing fails', async () => {
+      const error = new Error('RabbitMQ publishing failed');
+
+      mockPrisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+
+      (bcrypt.hash as jest.Mock).mockResolvedValue('hashedPassword');
+      mockPrisma.user.create.mockResolvedValue(createdUser);
+
+      mockRabbitMQService.publish.mockImplementation(() => {
+        throw error;
+      });
 
       await expect(service.register(username, email, password)).rejects.toThrow(
         error,
@@ -232,6 +279,9 @@ describe('AuthService', () => {
           avatar: existingUser.avatar,
         },
       });
+
+      expect(result.user).not.toHaveProperty('passwordHash');
+      expect(result.user).not.toHaveProperty('password');
     });
 
     it('should throw UnauthorizedException if user does not exist', async () => {
