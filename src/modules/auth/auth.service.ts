@@ -7,12 +7,14 @@ import {
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma.service';
+import { RabbitMQService } from '../rabbitmq/rabbitmq.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly rabbitMQService: RabbitMQService,
   ) {}
 
   async register(username: string, email: string, password: string) {
@@ -47,6 +49,13 @@ export class AuthService {
         bio: true,
         avatar: true,
       },
+    });
+
+    this.rabbitMQService.publish('user.registered', {
+      userId: user.id,
+      email: user.email,
+      username: user.username,
+      createdAt: new Date().toISOString(),
     });
 
     const payload = {

@@ -18,12 +18,14 @@ import { MongoDBModule } from './modules/mongodb/mongodb.module';
 import { LogsModule } from './modules/logs/logs.module';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { ConfigModule } from '@nestjs/config';
+import { RabbitMQModule } from './modules/rabbitmq/rabbitmq.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    RabbitMQModule,
 
     PrismaModule,
     MongoDBModule,

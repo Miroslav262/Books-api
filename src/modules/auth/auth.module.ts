@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { PrismaModule } from '../../prisma.module';
+import { RabbitMQModule } from '../rabbitmq/rabbitmq.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { PrismaModule } from '../../prisma.module';
         expiresIn: '1h',
       },
     }),
+    RabbitMQModule
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],
